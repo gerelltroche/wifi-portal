@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerell's WiFi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0f;
+      color: #e0e0e0;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #matrix-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.15;
+    }
+
+    .portal-container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* Face ring */
+    .face-wrapper {
+      position: relative;
+      width: 160px; height: 160px;
+      margin-bottom: 28px;
+      flex-shrink: 0;
+    }
+
+    .face-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #ff6b35, #ff6b35 30%, transparent 30%, transparent 70%, #00ff41 70%, #00ff41);
+      animation: ring-spin 4s linear infinite;
+    }
+
+    @keyframes ring-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .face-glow {
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,107,53,0.25) 0%, transparent 70%);
+      animation: glow-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes glow-pulse {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    .face-img {
+      position: relative;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #0a0a0f;
+      z-index: 2;
+    }
+
+    .face-placeholder {
+      position: relative;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      background: #1a1a2e;
+      border: 3px solid #0a0a0f;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+    }
+
+    /* Scanner laser */
+    .scanner {
+      position: absolute;
+      left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #00ff41, transparent);
+      z-index: 3;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #00ff41, 0 0 30px rgba(0,255,65,0.4);
+      animation: scan 2.5s ease-in-out infinite;
+    }
+
+    @keyframes scan {
+      0%, 100% { top: 10%; opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      50% { top: 85%; }
+    }
+
+    h1 {
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 28px;
+      text-align: center;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ff6b35, #ff8c42);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #888;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .terminal-line {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      color: #00ff41;
+      background: rgba(0,255,65,0.06);
+      border: 1px solid rgba(0,255,65,0.15);
+      border-radius: 6px;
+      padding: 10px 14px;
+      width: 100%;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .terminal-line .cursor {
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Rules card */
+    .rules-card {
+      background: #13131a;
+      border: 1px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      margin-bottom: 28px;
+    }
+
+    .rules-header {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 14px;
+    }
+
+    .rule {
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .rule:last-child { border-bottom: none; }
+
+    /* Connect button */
+    .connect-btn {
+      width: 100%;
+      padding: 16px;
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 18px;
+      color: #0a0a0f;
+      background: linear-gradient(135deg, #ff6b35, #ff8c42);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 24px rgba(255,107,53,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .connect-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 32px rgba(255,107,53,0.45);
+    }
+
+    .connect-btn:active {
+      transform: translateY(0);
+    }
+
+    .connect-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+      transform: none;
+    }
+
+    .connect-btn .shimmer {
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      to { left: 100%; }
+    }
+
+    /* States */
+    .state-connecting .connect-btn {
+      background: #555;
+      box-shadow: none;
+    }
+
+    .state-success .portal-container {
+      /* subtle green tint */
+    }
+
+    .success-msg {
+      display: none;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .state-success .success-msg { display: block; }
+    .state-success .connect-btn { display: none; }
+    .state-success .terminal-line { display: none; }
+
+    .success-terminal {
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      color: #00ff41;
+      background: rgba(0,255,65,0.08);
+      border: 1px solid rgba(0,255,65,0.3);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      animation: success-glow 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes success-glow {
+      from { box-shadow: 0 0 10px rgba(0,255,65,0.2); }
+      to   { box-shadow: 0 0 25px rgba(0,255,65,0.4); }
+    }
+
+    .error-msg {
+      display: none;
+      color: #ff4444;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 400px) {
+      .portal-container { padding: 28px 16px 40px; }
+      h1 { font-size: 24px; }
+      .face-wrapper { width: 130px; height: 130px; }
+      .face-img, .face-placeholder { width: 130px; height: 130px; }
+      .face-ring { inset: -5px; }
+      .face-glow { inset: -12px; }
+      .connect-btn { font-size: 16px; padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix-canvas"></canvas>
+
+  <div class="portal-container" id="portal">
+    <div class="face-wrapper">
+      <div class="face-glow"></div>
+      <div class="face-ring"></div>
+      <div id="face-container"></div>
+      <div class="scanner"></div>
+    </div>
+
+    <h1>Welcome to Gerell's WiFi</h1>
+    <p class="subtitle">Identity verified. You've reached the guest network.</p>
+
+    <div class="terminal-line">
+      &gt; guest_auth --network "Casa Troche" --status <span class="status-text">pending</span><span class="cursor">_</span>
+    </div>
+
+    <div class="rules-card">
+      <div class="rules-header">// terms_of_access.cfg</div>
+      <div class="rule">&#x1F6AB; No mining crypto on my bandwidth. I will know.</div>
+      <div class="rule">&#x1F436; You must agree that Mud &amp; Risa are the best dogs.</div>
+      <div class="rule">&#x1F36A; Follow @allthemuchbakeshop on IG. That's the real toll.</div>
+      <div class="rule">&#x1F3AE; Lag in my League game = instant ban from the network.</div>
+      <div class="rule">&#x26A0;&#xFE0F; Speed not guaranteed. It's guest wifi, not the Starlink.</div>
+    </div>
+
+    <button class="connect-btn" id="connect-btn" onclick="handleConnect()">
+      <span class="shimmer"></span>
+      ACCEPT &amp; CONNECT
+    </button>
+
+    <p class="error-msg" id="error-msg"></p>
+
+    <div class="success-msg">
+      <div class="success-terminal">
+        &gt; ACCESS GRANTED :: welcome to the network, fam
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <script>
+    // === Parse query params from UDM ===
+    const params = new URLSearchParams(window.location.search);
+    const clientMac = params.get('id') || params.get('mac') || '';
+    const apMac = params.get('ap') || '';
+    const redirectUrl = params.get('url') || params.get('redirect') || 'https://www.google.com';
+
+    // === Load face image ===
+    (async function loadFace() {
+      const container = document.getElementById('face-container');
+      try {
+        const res = await fetch('/api/face');
+        const data = await res.json();
+        if (data.image) {
+          const img = document.createElement('img');
+          img.src = 'data:image/jpeg;base64,' + data.image;
+          img.alt = 'Gerell';
+          img.className = 'face-img';
+          container.appendChild(img);
+        } else {
+          showPlaceholder();
+        }
+      } catch {
+        showPlaceholder();
+      }
+      function showPlaceholder() {
+        const div = document.createElement('div');
+        div.className = 'face-placeholder';
+        div.textContent = '👤';
+        container.appendChild(div);
+      }
+    })();
+
+    // === Matrix Rain ===
+    (function initMatrix() {
+      const canvas = document.getElementById('matrix-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, columns, drops;
+
+      const chars = 'アカサタナハマヤラワ0123456789ABCDEF@#$%';
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const fontSize = 14;
+        columns = Math.floor(w / fontSize);
+        drops = new Array(columns).fill(1);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      function draw() {
+        ctx.fillStyle = 'rgba(10, 10, 15, 0.08)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#00ff41';
+        ctx.font = '14px monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+          const char = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(char, i * 14, drops[i] * 14);
+          if (drops[i] * 14 > h && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    })();
+
+    // === Connect handler ===
+    async function handleConnect() {
+      const btn = document.getElementById('connect-btn');
+      const errorEl = document.getElementById('error-msg');
+      errorEl.style.display = 'none';
+
+      btn.disabled = true;
+      btn.textContent = 'CONNECTING...';
+      document.body.classList.add('state-connecting');
+
+      try {
+        const res = await fetch('/api/authorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mac: clientMac }),
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          document.body.classList.remove('state-connecting');
+          document.body.classList.add('state-success');
+          launchConfetti();
+
+          // Redirect after a moment
+          setTimeout(() => {
+            window.location.href = redirectUrl;
+          }, 3500);
+        } else {
+          throw new Error(data.error || 'Authorization failed');
+        }
+      } catch (err) {
+        document.body.classList.remove('state-connecting');
+        btn.disabled = false;
+        btn.innerHTML = '<span class="shimmer"></span>ACCEPT &amp; CONNECT';
+        errorEl.textContent = 'Connection failed. Try again.';
+        errorEl.style.display = 'block';
+      }
+    }
+
+    // === Confetti ===
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#ff6b35', '#00ff41', '#ff8c42', '#ffcc00', '#ff4444', '#44aaff'];
+      const pieces = [];
+
+      for (let i = 0; i < 150; i++) {
+        pieces.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 16,
+          vy: Math.random() * -18 - 4,
+          w: Math.random() * 10 + 5,
+          h: Math.random() * 6 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          rv: (Math.random() - 0.5) * 0.3,
+          gravity: 0.35,
+          opacity: 1,
+        });
+      }
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.vy += p.gravity;
+          p.y += p.vy;
+          p.rot += p.rv;
+          p.vx *= 0.99;
+
+          if (frame > 60) p.opacity -= 0.015;
+          if (p.opacity <= 0) continue;
+
+          alive = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.opacity);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        frame++;
+        if (alive) requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+  </script>
+</body>
+</html>
